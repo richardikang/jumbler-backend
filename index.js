@@ -5,18 +5,22 @@ import { runEconomyMonitorBot } from "./bots/economyMonitorBot.js"
 import { runRelicPriceStabilizerBot } from "./bots/relicPriceStabilizerBot.js"
 import { runGameplayMonitorBot } from "./bots/gameplayMonitorBot.js"
 import { runRpcAbuseMonitorBot } from "./bots/rpcAbuseMonitorBot.js"
+import { runRetentionMonitorBot } from "./bots/retentionMonitorBot.js"
+
+import { safeRun } from "./utils/safeRun.js"
 
 console.log("Backend started")
 
 async function startup() {
   try {
 
-    await generateWeekPuzzles()
-    await runGameMasterBot()
-    await runEconomyMonitorBot()
-    await runRelicPriceStabilizerBot()
-    await runGameplayMonitorBot()
-    await runRpcAbuseMonitorBot()
+    await safeRun("GameMasterBot", runGameMasterBot)
+    await safeRun("EconomyMonitorBot", runEconomyMonitorBot)
+    await safeRun("RelicPriceStabilizerBot", runRelicPriceStabilizerBot)
+    await safeRun("GameplayMonitorBot", runGameplayMonitorBot)
+    await safeRun("RpcAbuseMonitorBot", runRpcAbuseMonitorBot)
+    await safeRun("runRetentionMonitorBot", runRetentionMonitorBot)
+
 
     console.log("Startup tasks complete")
 
@@ -29,25 +33,30 @@ startup()
 
 
 cron.schedule("0 3 * * *", async () => {
-  await generateWeekPuzzles()
+  await saferun("generateWeekPuzzles", generateWeekPuzzles)
 })
 
 cron.schedule("0 */6 * * *", async () => {
-  await runGameMasterBot()
+  await safeRun("GameMasterBot", runGameMasterBot)
 })
 
 cron.schedule("15 */6 * * *", async () => {
-  await runRelicPriceStabilizerBot()
+  await safeRun("RelicPriceStabilizerBot", runRelicPriceStabilizerBot)
 })
 
 cron.schedule("30 */6 * * *", async () => {
-  await runEconomyMonitorBot()
+  await safeRun("EconomyMonitorBot", runEconomyMonitorBot)
 })
 
 cron.schedule("45 */6 * * *", async () => {
-  await runGameplayMonitorBot()
+  await safeRun("EconomyMonitorBot", runEconomyMonitorBot)
 })
 
 cron.schedule("45 */6 * * * *", async () => {
-  await runRpcAbuseMonitorBot()
+  await safeRun("GameplayMonitorBot", runGameplayMonitorBot)
 })
+
+cron.schedule("0 */3 * * *", async () => {
+  await safeRun("runRetentionMonitorBot", runRetentionMonitorBot)
+})
+
