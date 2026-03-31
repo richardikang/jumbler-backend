@@ -1,33 +1,45 @@
 import { supabase } from "../config/supabase.js"
-import { generatePuzzle } from "../bots/puzzleGenerator.js"
-import { validatePuzzle } from "../bots/puzzleValidator.js"
+import crypto from "crypto"
 
-export async function generateWeekPuzzles(){
+export async function generateWeekPuzzles() {
+  console.log("🧩 Generating next 7 days of puzzles...")
 
-for(let i=1;i<=7;i++){
+  for (let i = 0; i < 7; i++) {
+    const date = new Date()
+    date.setDate(date.getDate() + i)
 
-let puzzle
-let valid = false
+    const puzzleDate = date.toISOString().slice(0, 10)
 
-while(!valid){
+    // 🔑 deterministic seed
+    const seed = crypto
+      .createHash("md5")
+      .update(puzzleDate)
+      .digest("hex")
 
-  puzzle = generatePuzzle()
+    // 🎯 basic difficulty curve (expand later)
+    const difficulty =
+      i < 2 ? "easy" :
+      i < 5 ? "medium" :
+      "hard"
 
-  valid = await validatePuzzle(puzzle.word)
+    const category = "general"
 
-}
+    // 🚫 NO CLUES STORED ANYMORE
+    const { error } = await supabase
+      .from("daily_puzzles")
+      .upsert({
+        puzzle_date: puzzleDate,
+        seed,
+        difficulty,
+        category,
+      })
 
-const date = new Date()
-date.setDate(date.getDate()+i)
+    if (error) {
+      console.error("❌ insert failed:", error.message)
+    } else {
+      console.log("✅ puzzle created:", puzzleDate)
+    }
+  }
 
-await supabase.from("daily_puzzles").insert({
-date: date.toISOString().slice(0,10),
-word: puzzle.word,
-clues: puzzle.clues
-})
-
-}
-
-console.log("Puzzles generated")
-
+  console.log("✨ Weekly puzzles ready")
 }
